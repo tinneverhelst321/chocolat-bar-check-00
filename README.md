@@ -3,13 +3,13 @@
 > Fundamentals Pipeline assignment — Technology-Driven Design, University of Antwerp
 
 ## 1. Component / Challenge Chosen
-<!-- Describe the fundamentals challenge or component this pipeline addresses. What problem does it solve, and why did you pick it? -->
+This project aims to help people identify chocolate bars that contain cow's milk-derived ingredients. It combines packaging recognition using a custom-trained neural network with OCR-based ingredient analysis, providing a simple interface for users unfamiliar with ingredient terminology
 
 ## 2. Model Type: Teachable Machine or Roboflow
 <!-- Delete the option you did not use. -->
 
 - [ ] Teachable Machine
-- [ ] Roboflow
+- [ ]Tesseract.js (voor OCR)
 
 ## 3. Model Files / API Details
 <!--
@@ -18,18 +18,29 @@ tab) and commit the three files (model.json, weights.bin, metadata.json) into
 a /model folder in this repo — see the worksheet for exact steps. Point
 MODEL_URL in script.js at "./model/". Keeping your own copy means your
 interface doesn't depend on Google's hosting staying up.
-Roboflow: do NOT commit your API key. Describe how the key is supplied
-(e.g. prompted client-side, or via config.js, which is gitignored) and link
-the Roboflow project/version used.
--->
 
-- Model files location: `/model` (Teachable Machine) or API details (Roboflow):
-- API key handling (Roboflow only):
+
+- Model files location: `/model` (Teachable Machine) 
 
 ## 4. Known Limitations
 <!-- Be honest — this is graded as documentation quality, not as a penalty. E.g. lighting sensitivity, class confusion, latency, mobile camera issues, etc. -->
 
--
+Image Recognition
+
+The image recognition model has limited reliability when distinguishing chocolate bars containing cow's milk from those without it. Chocolate packaging is primarily designed around branding and marketing, meaning there are no consistent visual characteristics that indicate whether a product contains milk.
+
+Additionally, the training dataset was imbalanced, with significantly more images in the Not Tinne Proof class than in the Tinne Proof class. This may have introduced a bias towards the larger class, making milk-free chocolate bars more difficult to recognise.
+
+OCR-Based Ingredient Recognition
+
+To address these limitations, an OCR-based ingredient scanner was added. Instead of relying on packaging appearance, this feature reads the ingredient list and checks for cow's milk-derived ingredients. Initial testing has shown promising results.
+
+However, some limitations remain:
+Language support: The scanner currently supports Dutch, French and English. Ingredients written in other languages may not be recognised correctly.
+Print and image quality: Small, blurry, poorly printed or low-contrast ingredient lists can reduce text recognition accuracy.
+Recognition errors: OCR may occasionally misread or overlook ingredients, potentially leading to incorrect classifications.
+
+Although OCR provides a more direct approach than packaging recognition, the application remains a prototype and cannot guarantee that a chocolate bar is free from cow's milk allergens.
 -
 -
 
