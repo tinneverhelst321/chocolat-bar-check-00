@@ -18,7 +18,24 @@
     <section class="intro"><p class="eyebrow">A LITTLE SCANNER FOR BIG CHOCOLATE DECISIONS</p><h1>Is this bar<br><em>Tinne Proof?</em></h1><p class="lede">Two ways to check a chocolate bar. Choose your scan.</p></section>
     <div class="mode-switch" role="group" aria-label="Choose scan method"><button type="button" class="mode active" id="mode-bar" aria-pressed="true">01 / THE BAR</button><button type="button" class="mode" id="mode-label" aria-pressed="false">02 / INGREDIENTS</button></div>
     <section class="panel" id="bar-panel" aria-labelledby="bar-title"><div class="panel-head"><div><p class="eyebrow">IMAGE RECOGNITION</p><h2 id="bar-title">Show me the bar.</h2></div><span class="spark" aria-hidden="true">✳</span></div><p class="hint">Recognises the packaging classes in your trained Teachable Machine model — not unknown recipes.</p><div class="camera-frame"><video id="bar-video" autoplay playsinline muted></video><div class="camera-overlay" aria-hidden="true"><span></span><span></span><span></span><span></span></div><p id="camera-placeholder" class="camera-placeholder">Your camera preview will appear here</p></div><div class="actions"><button class="primary" id="camera-start" type="button">START CAMERA</button><button class="secondary" id="camera-scan" type="button" disabled>SCAN BAR</button><button class="secondary" id="camera-stop" type="button" hidden>STOP CAMERA</button></div><div class="separator"><span>OR</span></div><label class="upload"><span>UPLOAD A PHOTO OF THE WRAPPER</span><input id="bar-upload" type="file" accept="image/*" capture="environment"></label><p class="status" id="bar-status" role="status" aria-live="polite">Model not loaded yet.</p></section>
-    <section class="panel" id="label-panel" aria-labelledby="label-title" hidden><div class="panel-head"><div><p class="eyebrow">OPTICAL CHARACTER RECOGNITION</p><h2 id="label-title">Read the label.</h2></div><span class="spark" aria-hidden="true">✳</span></div><p class="hint">Take a clear picture of the complete ingredients and allergen information. Dutch, French and English are supported.</p><label class="upload upload-large"><span>SCAN / UPLOAD INGREDIENTS LABEL</span><input id="label-upload" type="file" accept="image/*" capture="environment"></label><p class="status" id="label-status" role="status" aria-live="polite">Ready for a label photo.</p><details class="raw-text" id="ocr-details" hidden><summary>View text detected on label</summary><pre id="ocr-output"></pre></details></section>
+    <section class="panel" id="label-panel" aria-labelledby="label-title" hidden><div class="panel-head"><div><p class="eyebrow">OPTICAL CHARACTER RECOGNITION</p><h2 id="label-title">Read the label.</h2></div><span class="spark" aria-hidden="true">✳</span></div><p class="hint">Take a clear picture of the complete ingredients and allergen information. Dutch, French and English are supported.</p><div class="camera-frame label-camera-frame" id="label-camera-frame" hidden>
+        <video id="label-video" autoplay playsinline muted></video>
+        <div class="camera-overlay" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      </div>
+      <div class="actions">
+        <button class="primary" id="label-camera-start" type="button">OPEN CAMERA</button>
+        <button class="primary" id="label-camera-capture" type="button" hidden>TAKE PHOTO</button>
+        <button class="secondary" id="label-camera-stop" type="button" hidden>CLOSE CAMERA</button>
+      </div>
+      <div class="separator"><span>OR</span></div>
+      <label class="upload upload-large"><span>UPLOAD A LABEL PHOTO</span><input id="label-upload" type="file" accept="image/*"></label>
+      <div class="label-preview" id="label-preview-wrap" hidden>
+        <p class="eyebrow">PHOTO RECEIVED — CHECK YOUR IMAGE</p>
+        <img id="label-preview" alt="Photo selected for ingredient scan">
+        <p id="label-photo-name" class="photo-filename"></p>
+      </div>
+      <div class="ocr-progress" id="ocr-progress" hidden><div class="ocr-progress-track"><div id="ocr-progress-fill"></div></div><p id="ocr-progress-text" aria-live="polite">Preparing scanner…</p></div>
+      <p class="status" id="label-status" role="status" aria-live="polite">Ready. Open the camera or upload a label photo.</p><details class="raw-text" id="ocr-details" hidden><summary>View text detected on label</summary><pre id="ocr-output"></pre></details></section>
     <section id="result" class="result" hidden aria-live="polite"><p class="eyebrow">YOUR SCAN RESULT</p><h2 id="result-heading"></h2><p id="result-detail"></p></section>
     <footer><p>Experimental student prototype. A prediction or missed ingredient is never proof of allergy safety. Always check the full original label.</p></footer>
   </main>
