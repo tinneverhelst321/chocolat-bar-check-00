@@ -1,41 +1,26 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Fundamentals Pipeline</title>
-  <link rel="stylesheet" href="style.css" />
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#370b2a">
+  <meta name="description" content="An experimental chocolate-packaging and ingredient-label scanner.">
+  <title>Choco Check</title>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.3/dist/teachablemachine-image.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@6/dist/tesseract.min.js"></script>
+  <script defer src="./script.js"></script>
 </head>
 <body>
-
-  <header>
-    <h1>My Fundamentals Pipeline</h1>
-    <p>Replace this with a one-line description of your component/challenge.</p>
-  </header>
-
-  <main>
-    <!-- Camera / input feed -->
-    <section id="input-section">
-      <video id="webcam" autoplay playsinline></video>
-      <canvas id="output-canvas"></canvas>
-    </section>
-
-    <!-- Prediction / result display -->
-    <section id="result-section">
-      <div id="label-container"></div>
-    </section>
-
-    <button id="start-btn">Start</button>
+  <main class="shell">
+    <header class="topbar"><span class="brand-mark" aria-hidden="true">✳</span><span class="brand">CHOCO CHECK</span><span class="edition">BETA / 01</span></header>
+    <section class="intro"><p class="eyebrow">A LITTLE SCANNER FOR BIG CHOCOLATE DECISIONS</p><h1>Is this bar<br><em>Tinne Proof?</em></h1><p class="lede">Two ways to check a chocolate bar. Choose your scan.</p></section>
+    <div class="mode-switch" role="group" aria-label="Choose scan method"><button type="button" class="mode active" id="mode-bar" aria-pressed="true">01 / THE BAR</button><button type="button" class="mode" id="mode-label" aria-pressed="false">02 / INGREDIENTS</button></div>
+    <section class="panel" id="bar-panel" aria-labelledby="bar-title"><div class="panel-head"><div><p class="eyebrow">IMAGE RECOGNITION</p><h2 id="bar-title">Show me the bar.</h2></div><span class="spark" aria-hidden="true">✳</span></div><p class="hint">Recognises the packaging classes in your trained Teachable Machine model — not unknown recipes.</p><div class="camera-frame"><video id="bar-video" autoplay playsinline muted></video><div class="camera-overlay" aria-hidden="true"><span></span><span></span><span></span><span></span></div><p id="camera-placeholder" class="camera-placeholder">Your camera preview will appear here</p></div><div class="actions"><button class="primary" id="camera-start" type="button">START CAMERA</button><button class="secondary" id="camera-scan" type="button" disabled>SCAN BAR</button><button class="secondary" id="camera-stop" type="button" hidden>STOP CAMERA</button></div><div class="separator"><span>OR</span></div><label class="upload"><span>UPLOAD A PHOTO OF THE WRAPPER</span><input id="bar-upload" type="file" accept="image/*" capture="environment"></label><p class="status" id="bar-status" role="status" aria-live="polite">Model not loaded yet.</p></section>
+    <section class="panel" id="label-panel" aria-labelledby="label-title" hidden><div class="panel-head"><div><p class="eyebrow">OPTICAL CHARACTER RECOGNITION</p><h2 id="label-title">Read the label.</h2></div><span class="spark" aria-hidden="true">✳</span></div><p class="hint">Take a clear picture of the complete ingredients and allergen information. Dutch, French and English are supported.</p><label class="upload upload-large"><span>SCAN / UPLOAD INGREDIENTS LABEL</span><input id="label-upload" type="file" accept="image/*" capture="environment"></label><p class="status" id="label-status" role="status" aria-live="polite">Ready for a label photo.</p><details class="raw-text" id="ocr-details" hidden><summary>View text detected on label</summary><pre id="ocr-output"></pre></details></section>
+    <section id="result" class="result" hidden aria-live="polite"><p class="eyebrow">YOUR SCAN RESULT</p><h2 id="result-heading"></h2><p id="result-detail"></p></section>
+    <footer><p>Experimental student prototype. A prediction or missed ingredient is never proof of allergy safety. Always check the full original label.</p></footer>
   </main>
-
-  <footer>
-    <p>Built for the Technology-Driven Design module, University of Antwerp.</p>
-  </footer>
-
-  <!-- Teachable Machine library (remove if using Roboflow) -->
-  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@latest/dist/tf.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@latest/dist/teachablemachine-image.min.js"></script>
-
-  <script src="script.js"></script>
 </body>
 </html>
