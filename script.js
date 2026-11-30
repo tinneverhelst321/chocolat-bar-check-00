@@ -1,4 +1,3 @@
-
 "use strict";
 
 // Expected files: ./model/model.json, ./model/metadata.json, and weights.bin.
@@ -8,6 +7,9 @@ const MIN_MODEL_CONFIDENCE = 0.90;
 const $ = (id) => document.getElementById(id);
 let chocolateModel = null;
 let stream = null;
+let labelStream = null;
+let labelPreviewUrl = null;
+let labelScanning = false;
 let ocrWorker = null;
 let currentMode = "bar";
 
@@ -251,31 +253,115 @@ async function scanBarUpload(file) {
   try { const image = await loadPhoto(file); await predictBar(image); }
   catch(error) { $("bar-status").textContent = error.message; }
 }
+function updateLabelProgress(message, fraction) {
+  $("ocr-progress").hidden = false;
+  $("ocr-progress-text").textContent = message;
+  if (Number.isFinite(fraction)) $("ocr-progress-fill").style.width = `${Math.max(0,Math.min(100,Math.round(fraction*100)))}%`;
+  $("label-status").textContent = message;
+}
+function showLabelPhoto(file) {
+  if (labelPreviewUrl) URL.revokeObjectURL(labelPreviewUrl);
+  labelPreviewUrl = URL.createObjectURL(file);
+  $("label-preview").src = labelPreviewUrl;
+  $("label-photo-name").textContent = `Photo ready: ${file.name || "camera-photo.jpg"}`;
+  $("label-preview-wrap").hidden = false;
+  $("ocr-progress").hidden = true;
+  $("ocr-progress-fill").style.width = "0%";
+  $("ocr-details").hidden = true;
+  resetResult();
+}
+function setLabelBusy(busy) {
+  labelScanning = busy;
+  $("label-upload").disabled = busy;
+  $("label-camera-capture").disabled = busy;
+  $("label-camera-start").disabled = busy;
+}
+async function startLabelCamera() {
+  resetResult();
+  if (!navigator.mediaDevices?.getUserMedia) {
+    $("label-status").textContent = "Camera unavailable. Use photo upload or open this website over HTTPS.";
+    return;
+  }
+  try {
+    await stopLabelCamera();
+    labelStream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});
+    const v = $("label-video");
+    v.srcObject = labelStream;
+    await v.play();
+    $("label-camera-frame").hidden = false;
+    $("label-camera-start").hidden = true;
+    $("label-camera-capture").hidden = false;
+    $("label-camera-stop").hidden = false;
+    $("label-status").textContent = "Camera ready. Fill the frame with the ingredients and tap TAKE PHOTO.";
+  } catch (error) {
+    console.error("Label camera error",error);
+    $("label-status").textContent = "Camera could not start. Allow camera access or upload a photo.";
+  }
+}
+async function stopLabelCamera() {
+  if (labelStream) {labelStream.getTracks().forEach(t=>t.stop()); labelStream=null;}
+  $("label-video").srcObject = null;
+  $("label-camera-frame").hidden = true;
+  $("label-camera-start").hidden = false;
+  $("label-camera-capture").hidden = true;
+  $("label-camera-stop").hidden = true;
+}
+async function captureLabelPhoto() {
+  const v=$("label-video");
+  if (!labelStream || v.readyState<2 || labelScanning) return;
+  const c=document.createElement("canvas");
+  c.width=v.videoWidth; c.height=v.videoHeight;
+  if (!c.width || !c.height) {$("label-status").textContent="Camera is not ready yet.";return;}
+  c.getContext("2d").drawImage(v,0,0);
+  const blob=await new Promise(resolve=>c.toBlob(resolve,"image/jpeg",0.93));
+  if (!blob) {$("label-status").textContent="Could not capture photo.";return;}
+  const file=new File([blob],`ingredients-${Date.now()}.jpg`,{type:"image/jpeg"});
+  await stopLabelCamera();
+  showLabelPhoto(file);
+  await scanLabel(file);
+}
 async function scanLabel(file) {
-  if (!file) return;
+  if (!file || labelScanning) return;
+  setLabelBusy(true);
   resetResult();
   $("ocr-details").hidden = true;
   $("ocr-output").textContent = "";
-  $("label-status").textContent = "Preparing photo and reading ingredients… the first scan downloads language data.";
+  updateLabelProgress("Photo received. Preparing ingredients image…",0.08);
   try {
     if (!window.Tesseract) throw new Error("OCR library did not load. Check your internet connection.");
-    if (!ocrWorker) ocrWorker = await Tesseract.createWorker(["nld", "fra", "eng"]);
     const enhanced = await improveLabelImage(file);
+    updateLabelProgress("Starting text recognition (the first scan may download language files)…",0.2);
+    if (!ocrWorker) {
+      ocrWorker = await Tesseract.createWorker(["nld", "fra", "eng"],1,{
+        logger: (event) => {
+          if (event.status === "recognizing text") {
+            updateLabelProgress(`Reading text… ${Math.round((event.progress||0)*100)}%`,0.35+(event.progress||0)*0.55);
+          } else if (event.status && event.progress != null) {
+            updateLabelProgress(`OCR: ${event.status}…`,Math.min(.33,.22+event.progress*.11));
+          }
+        }
+      });
+    }
+    updateLabelProgress("Reading ingredients…",0.38);
     const {data} = await ocrWorker.recognize(enhanced);
     const recognised = (data.text || "").trim();
     $("ocr-output").textContent = recognised || "No readable text detected.";
     $("ocr-details").hidden = false;
+    $("ocr-details").open = true;
+    updateLabelProgress("Checking recognised ingredients…",0.96);
     const outcome = classifyIngredients(recognised, data.confidence);
-    if (outcome.state === "no") showResult("NOT TINNE PROOF", outcome.reason, true);
-    else if (outcome.state === "yes") showResult("TINNE PROOF", outcome.reason);
-    else showResult("SCAN AGAIN", outcome.reason);
-    const score = Number.isFinite(data.confidence) ? ` (${Math.round(data.confidence)}% OCR text confidence)` : "";
-    $("label-status").textContent = `Text recognition completed${score}. Expand “View text detected on label” to check the actual words.`;
-  } catch(error) {
-    console.error("OCR scan error", error);
-    showResult("SCAN AGAIN", "OCR failed. Check internet access and try a clearer photo of the complete ingredients list.");
+    if (outcome.state === "no") showResult("NOT TINNE PROOF",outcome.reason,true);
+    else if (outcome.state === "yes") showResult("TINNE PROOF",outcome.reason);
+    else showResult("SCAN AGAIN",outcome.reason);
+    updateLabelProgress("Scan complete — see the result and recognised text below.",1);
+    const score = Number.isFinite(data.confidence) ? ` OCR confidence: ${Math.round(data.confidence)}%.` : "";
+    $("label-status").textContent = `Text recognition completed.${score} Compare the text with the original label.`;
+  } catch (error) {
+    console.error("OCR scan error",error);
+    showResult("SCAN AGAIN","OCR failed. Please try a clearer photo of the full ingredients label.");
     $("label-status").textContent = `OCR error: ${error.message}`;
-  }
+    $("ocr-progress").hidden=true;
+  } finally {setLabelBusy(false);}
 }
 
 function chooseMode(mode) {
@@ -289,6 +375,7 @@ function chooseMode(mode) {
   $("mode-bar").setAttribute("aria-pressed", String(bar));
   $("mode-label").setAttribute("aria-pressed", String(!bar));
   if (!bar) stopCamera();
+  else stopLabelCamera();
 }
 $("mode-bar").addEventListener("click",()=>chooseMode("bar"));
 $("mode-label").addEventListener("click",()=>chooseMode("label"));
@@ -299,6 +386,15 @@ $("camera-scan").addEventListener("click",()=>{
   if (video.readyState >= 2) predictBar(video);
 });
 $("bar-upload").addEventListener("change",(event)=>scanBarUpload(event.target.files?.[0]));
-$("label-upload").addEventListener("change",(event)=>scanLabel(event.target.files?.[0]));
-window.addEventListener("pagehide",()=>{ if(stream) stream.getTracks().forEach((t)=>t.stop()); if(ocrWorker) ocrWorker.terminate(); });
+$("label-upload").addEventListener("change",async(event)=>{
+  const file=event.target.files?.[0];
+  if (!file) return;
+  showLabelPhoto(file);
+  await scanLabel(file);
+  event.target.value=""; // Allow choosing the same image again for a repeat test.
+});
+$("label-camera-start").addEventListener("click",startLabelCamera);
+$("label-camera-capture").addEventListener("click",captureLabelPhoto);
+$("label-camera-stop").addEventListener("click",stopLabelCamera);
+window.addEventListener("pagehide",()=>{ if(stream) stream.getTracks().forEach((t)=>t.stop()); if(labelStream) labelStream.getTracks().forEach((t)=>t.stop()); if(labelPreviewUrl) URL.revokeObjectURL(labelPreviewUrl); if(ocrWorker) ocrWorker.terminate(); });
 loadChocolateModel();
