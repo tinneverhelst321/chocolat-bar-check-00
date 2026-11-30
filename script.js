@@ -1,3 +1,4 @@
+
 "use strict";
 
 // Expected files: ./model/model.json, ./model/metadata.json, and weights.bin.
@@ -61,21 +62,95 @@ const FALSE_POSITIVE_PHRASES = [
   "melkzuur", "lactic acid", "acide lactique", "melkzuurbacterien"
 ];
 
-function stripRecognizedContext(text) {
-  let cleaned = normalize(text);
-  // Remove known non-dairy words/phrases before searching generic milk/butter.
-  for (const phrase of FALSE_POSITIVE_PHRASES) cleaned = cleaned.replaceAll(normalize(phrase), " ");
-  for (const phrase of PRECAUTION_PHRASES) cleaned = cleaned.replaceAll(normalize(phrase), " ");
-  for (const phrase of NEGATION_PHRASES) cleaned = cleaned.replaceAll(normalize(phrase), " ");
-  return cleaned.replace(/\s+/g, " ").trim();
+// These rules are for a classroom demonstration, not an allergy-safety certification.
+// A *complete, legible* ingredients section is required for any positive OCR result.
+const DAIRY_EXTRA = [
+  "melkchocolade", "chocolademelk", "melkchocoladepoeder", "karnemelk", "karnemelkpoeder",
+  "gecondenseerde melk", "geevaporeerde melk", "koffiemelk", "melkextract",
+  "droge melkbestanddelen", "gehydrolyseerd melkeiwit", "wei isolaat",
+  "wei concentraat", "weipermeaat", "gedemineraliseerd weipoeder",
+  "zoete wei", "zure wei", "kaliumcaseinaat", "lactoferrine",
+  "melkboter", "boterconcentraat", "geklaarde boter", "roompoeder", "koffieroom",
+  "smeerkaas", "kaaspoeder", "vla", "wrongel", "pudding",
+  "melkaroma", "boteraroma", "roomaroma", "kaasaroma",
+  "milk chocolate", "milk solids", "condensed milk", "evaporated milk",
+  "dried milk", "buttermilk", "milkfat", "milkfat powder", "dairy cream",
+  "whey isolate", "whey concentrate", "whey protein concentrate",
+  "lactoglobulin", "lactalbumin", "milk derivative", "cheese powder",
+  "chocolat au lait", "chocolat lait", "poudre de lait", "lait entier",
+  "lait ecreme en poudre", "proteine de lait", "proteines de lait",
+  "lactoserum en poudre", "babeurre", "beurre de lait", "matiere grasse du lait",
+  "creme de lait", "fromage", "poudre de fromage", "yaourt"
+];
+const DAIRY_ALL = [...new Set([...DAIRY, ...DAIRY_EXTRA])];
+
+// Avoid matching cow's milk inside obvious plant-derived ingredient names.
+// Also distinguish precautionary sentences from actual ingredients.
+const NON_DAIRY_EXCEPTIONS = [
+  ...FALSE_POSITIVE_PHRASES,
+  "cocoa mass", "cacaomassa", "cocoa powder", "cacaopoeder",
+  "coconut cream", "creme de coco", "cocosroom", "kokosroom",
+  "oat cream", "soy cream", "soja room", "cashew cream",
+  "almond butter", "peanut butter", "pindakaas", "notenboter",
+  "shea butter", "kariteboter", "beurre de karite",
+  "lactose free", "lactosevrij", "sans lactose"
+];
+const PRECAUTION_EXTRA = [
+  "kan sporen bevatten van", "kan bevatten", "kan bevatten melk",
+  "may also contain milk", "may contain", "may contain traces of",
+  "peut contenir", "peut contenir des traces de", "traces possibles de lait",
+  "mogelijk sporen van melk", "gemaakt in een fabriek waar melk wordt verwerkt"
+];
+const INGREDIENT_HEADERS = ["ingredienten", "ingredients", "ingredient", "ingredientenlijst", "ingredient list", "ingredientes", "composition"];
+
+function eraseExactPhrase(text, phrase) {
+  const norm = normalize(phrase);
+  if (!norm) return text;
+  return (" " + text + " ").replaceAll(" " + norm + " ", " ").trim();
 }
-function classifyIngredients(raw) {
-  const normalized = normalize(raw);
-  if (!normalized || normalized.length < 25) return {state:"unknown", reason:"Not enough readable text. Photograph the complete ingredients list again."};
-  const scanned = stripRecognizedContext(raw);
-  const hits = [...new Set(DAIRY.filter((term) => hasPhrase(scanned, term)))];
-  if (hits.length) return {state:"no", reason:`Detected: ${hits.slice(0, 5).join(", ")}. Check the original label.`};
-  return {state:"unknown", reason:"No matching dairy ingredient was found in the OCR text. This does not verify the product as allergy-safe. Check the original complete label."};
+function classifyIngredients(raw, ocrConfidence) {
+  const text = normalize(raw);
+  const words = text.split(" ").filter(Boolean);
+  // Explicit restricted terms should still trigger on short, cropped ingredient lists.
+  // If a legibility estimate is especially low, only an explicit warning is shown.
+  const lowConfidence = Number.isFinite(ocrConfidence) && ocrConfidence < 50;
+  let scan = text;
+  for (const phrase of NON_DAIRY_EXCEPTIONS) scan = eraseExactPhrase(scan, phrase);
+  for (const phrase of PRECAUTION_PHRASES) scan = eraseExactPhrase(scan, phrase);
+  for (const phrase of NEGATION_PHRASES) scan = eraseExactPhrase(scan, phrase);
+  // After exact removals, remove likely standalone trace-warning clauses.
+  // Only from their trigger to line/sentence end, not the ingredient list before them.
+  scan = scan.replace(/(?:kan sporen van|kan sporen bevatten van|may contain traces of|may contain|peut contenir des traces de|peut contenir)\s+(?:[a-z]+\s+){0,12}(?:melk|milk|lait)(?:\s|$)/g, " ");
+  const hits = [...new Set(DAIRY_ALL.filter(term => hasPhrase(scan, term)))];
+  if (hits.length) return {state:"no", reason:`Found in the recognised text: ${hits.slice(0, 5).join(", ")}. Verify against the original label.`};
+  if (words.length < 8 || text.length < 45) return {state:"unknown", reason:"Not enough readable text. Photograph the complete ingredients list, including any allergen warning."};
+  if (lowConfidence) return {state:"unknown", reason:"The label was difficult to read (low OCR confidence). Make a sharper photo."};
+  const hasHeader = INGREDIENT_HEADERS.some(h => hasPhrase(text, h));
+  if (!hasHeader) return {state:"unknown", reason:"The ingredients heading was not recognised. Include the complete ingredients list and scan again."};
+  return {state:"yes", reason:"No terms from your configured milk-ingredient list were detected in the OCR text. This is NOT a guarantee of allergy safety: check the complete original label."};
+}
+
+// Enlarge small package lettering before OCR. Keep within reasonable memory limits on mobile.
+async function improveLabelImage(file) {
+  const img = await loadPhoto(file);
+  const canvas = document.createElement("canvas");
+  const targetWidth = Math.min(2200, Math.max(img.naturalWidth || img.width, 1500));
+  const scale = targetWidth / (img.naturalWidth || img.width);
+  canvas.width = Math.round((img.naturalWidth || img.width) * scale);
+  canvas.height = Math.round((img.naturalHeight || img.height) * scale);
+  const ctx = canvas.getContext("2d", {willReadFrequently:true});
+  if (!ctx) throw new Error("Could not prepare image for OCR.");
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  const frame = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const pixels = frame.data;
+  // Enhance contrast mildly without turning coloured labels into unreadable black/white.
+  for (let i=0;i<pixels.length;i+=4) {
+    const grey = 0.299*pixels[i] + 0.587*pixels[i+1] + 0.114*pixels[i+2];
+    const adjusted = Math.max(0, Math.min(255, (grey-128)*1.24+128));
+    pixels[i] = pixels[i+1] = pixels[i+2] = adjusted;
+  }
+  ctx.putImageData(frame, 0, 0);
+  return canvas;
 }
 
 function resetResult() { $("result").hidden = true; }
@@ -180,22 +255,29 @@ async function scanLabel(file) {
   if (!file) return;
   resetResult();
   $("ocr-details").hidden = true;
-  $("label-status").textContent = "Reading label… first scan may download language data.";
+  $("ocr-output").textContent = "";
+  $("label-status").textContent = "Preparing photo and reading ingredients… the first scan downloads language data.";
   try {
-    if (!window.Tesseract) throw new Error("OCR library did not load.");
+    if (!window.Tesseract) throw new Error("OCR library did not load. Check your internet connection.");
     if (!ocrWorker) ocrWorker = await Tesseract.createWorker(["nld", "fra", "eng"]);
-    const {data} = await ocrWorker.recognize(file);
-    $("ocr-output").textContent = data.text;
+    const enhanced = await improveLabelImage(file);
+    const {data} = await ocrWorker.recognize(enhanced);
+    const recognised = (data.text || "").trim();
+    $("ocr-output").textContent = recognised || "No readable text detected.";
     $("ocr-details").hidden = false;
-    const outcome = classifyIngredients(data.text);
+    const outcome = classifyIngredients(recognised, data.confidence);
     if (outcome.state === "no") showResult("NOT TINNE PROOF", outcome.reason, true);
-    else showResult("CHECK THE LABEL", outcome.reason);
-    $("label-status").textContent = "OCR scan completed. Please inspect the recognized text.";
+    else if (outcome.state === "yes") showResult("TINNE PROOF", outcome.reason);
+    else showResult("SCAN AGAIN", outcome.reason);
+    const score = Number.isFinite(data.confidence) ? ` (${Math.round(data.confidence)}% OCR text confidence)` : "";
+    $("label-status").textContent = `Text recognition completed${score}. Expand “View text detected on label” to check the actual words.`;
   } catch(error) {
-    console.error(error);
-    $("label-status").textContent = "Could not scan this photo. Try a sharper image with the entire label.";
+    console.error("OCR scan error", error);
+    showResult("SCAN AGAIN", "OCR failed. Check internet access and try a clearer photo of the complete ingredients list.");
+    $("label-status").textContent = `OCR error: ${error.message}`;
   }
 }
+
 function chooseMode(mode) {
   currentMode = mode;
   resetResult();
