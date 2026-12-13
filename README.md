@@ -43,7 +43,9 @@ Although OCR provides a more direct approach than packaging recognition, the app
 
 ## 6. Live Demo (GitHub Pages)
 
-**Live link:** [https://<username>.github.io/<repo-name>/](https://tinneverhelst321.github.io/chocolat-bar-check-00/)
+**Live link:** [https://<username>.github.io/<repo-name>/
+
+(https://tinneverhelst321.github.io/chocolat-bar-check-00/)
 
 ## 7. Feedback & Iteration
 
