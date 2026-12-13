@@ -3,147 +3,346 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#370b2a">
+  <meta name="description"
+        content="A chocolate wrapper and ingredients scanner.">
   <title>Choco Check</title>
-  <link rel="stylesheet" href="./style.css">
-  <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.3/dist/teachablemachine-image.min.js"></script>
-  <script defer src="https://cdn.jsdelivr.net/npm/tesseract.js@6/dist/tesseract.min.js"></script>
-  <script defer src="./script.js"></script>
+
+  <link rel="stylesheet" href="./style.css?v=4">
+
+  <script defer
+    src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
+  <script defer
+    src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.3/dist/teachablemachine-image.min.js"></script>
+  <script defer
+    src="https://cdn.jsdelivr.net/npm/tesseract.js@6/dist/tesseract.min.js"></script>
+  <script defer src="./script.js?v=4"></script>
 </head>
+
 <body>
   <main class="shell">
 
     <header class="topbar">
       <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 42 54" fill="none">
-          <path d="M22 3C10 12 4 25 6 36c1 6 6 12 13 15 9-7 17-17 18-29 1-8-4-15-15-19Z" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round"/>
-          <path d="M30 7C24 19 14 29 13 44M33 16C29 29 24 39 19 51" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"/>
+        <svg viewBox="0 0 42 54" width="28" height="36"
+             xmlns="http://www.w3.org/2000/svg"
+             fill="none">
+          <path
+            d="M22 3C10 12 4 25 6 36c1 6 6 12 13 15 9-7 17-17 18-29 1-8-4-15-15-19Z"
+            stroke="currentColor"
+            stroke-width="3.6"
+            stroke-linejoin="round"/>
+          <path
+            d="M30 7C24 19 14 29 13 44M33 16C29 29 24 39 19 51"
+            stroke="currentColor"
+            stroke-width="3.3"
+            stroke-linecap="round"/>
         </svg>
       </span>
       <span class="brand">CHOCO CHECK</span>
     </header>
 
     <section class="intro">
-      <p class="eyebrow">A LITTLE SCANNER FOR BIG CHOCOLATE DECISIONS</p>
+      <p class="eyebrow">
+        A LITTLE SCANNER FOR BIG CHOCOLATE DECISIONS
+      </p>
       <h1>Is this bar<br><em>Tinne Proof?</em></h1>
-      <p class="lede">Two ways to check a chocolate bar. Choose your scan.</p>
+      <p class="lede">
+        Two ways to check a chocolate bar.
+        Choose your scan.
+      </p>
     </section>
 
-    <div class="mode-switch" role="group" aria-label="Choose scan method">
-      <button type="button" class="mode active" id="mode-bar" aria-pressed="true">01 / THE WRAPPER</button>
-      <button type="button" class="mode" id="mode-label" aria-pressed="false">02 / INGREDIENTS</button>
+    <div class="mode-switch"
+         role="group"
+         aria-label="Choose scan method">
+      <button
+        type="button"
+        class="mode active"
+        id="mode-bar"
+        aria-pressed="true">
+        01 / THE WRAPPER
+      </button>
+      <button
+        type="button"
+        class="mode"
+        id="mode-label"
+        aria-pressed="false">
+        02 / INGREDIENTS
+      </button>
     </div>
 
-    <section class="panel" id="bar-panel" aria-labelledby="bar-title">
+    <!-- WRAPPER SCANNER -->
+    <section class="panel"
+             id="bar-panel"
+             aria-labelledby="bar-title">
+
       <div class="panel-head">
         <h2 id="bar-title">Show me the bar.</h2>
-        <svg class="panel-bean" viewBox="0 0 42 54" fill="none" aria-hidden="true">
-          <path d="M22 3C10 12 4 25 6 36c1 6 6 12 13 15 9-7 17-17 18-29 1-8-4-15-15-19Z" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round"/>
-          <path d="M30 7C24 19 14 29 13 44M33 16C29 29 24 39 19 51" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"/>
+
+        <svg class="panel-bean"
+             viewBox="0 0 42 54"
+             width="26"
+             height="34"
+             xmlns="http://www.w3.org/2000/svg"
+             fill="none"
+             aria-hidden="true">
+          <path
+            d="M22 3C10 12 4 25 6 36c1 6 6 12 13 15 9-7 17-17 18-29 1-8-4-15-15-19Z"
+            stroke="currentColor"
+            stroke-width="3.6"/>
+          <path
+            d="M30 7C24 19 14 29 13 44M33 16C29 29 24 39 19 51"
+            stroke="currentColor"
+            stroke-width="3.3"
+            stroke-linecap="round"/>
         </svg>
       </div>
 
       <div class="camera-frame" id="bar-camera-frame">
-        <video id="bar-video" autoplay playsinline muted></video>
-        <p id="camera-placeholder" class="camera-placeholder">Ready for your chocolate bar</p>
-        <button class="camera-close" id="camera-stop" type="button" hidden aria-label="Close camera">&times;</button>
+        <video id="bar-video"
+               autoplay
+               playsinline
+               muted></video>
+
+        <p id="camera-placeholder" class="camera-placeholder">
+          Ready for your chocolate bar
+        </p>
+
+        <button id="camera-stop"
+                class="camera-close"
+                type="button"
+                aria-label="Close camera"
+                hidden>
+          &times;
+        </button>
       </div>
 
       <div class="camera-controls">
-        <label class="gallery-control" aria-label="Choose a wrapper photo" title="Choose from gallery">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+
+        <label class="gallery-control"
+               aria-label="Choose wrapper photo">
+          <svg viewBox="0 0 24 24"
+               width="24"
+               height="24"
+               xmlns="http://www.w3.org/2000/svg"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="1.8"
+               stroke-linecap="round"
+               stroke-linejoin="round"
+               aria-hidden="true">
             <rect x="3" y="4" width="18" height="16" rx="3"/>
             <circle cx="8.5" cy="9" r="1.5"/>
             <path d="m4 17 5-5 4 3 3-4 5 6"/>
           </svg>
-          <input id="bar-upload" type="file" accept="image/*" aria-label="Upload a wrapper photo">
+
+          <input id="bar-upload"
+                 type="file"
+                 accept="image/*"
+                 aria-label="Choose wrapper photo">
         </label>
 
         <div class="shutter-slot">
-          <button class="shutter" id="camera-start" type="button" aria-label="Open camera">
+          <button id="camera-start"
+                  class="shutter"
+                  type="button"
+                  aria-label="Open camera">
             <span class="shutter-inner">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+              <svg viewBox="0 0 24 24"
+                   width="26"
+                   height="26"
+                   fill="none"
+                   stroke="currentColor"
+                   stroke-width="2"
+                   aria-hidden="true">
                 <path d="M4 8h4l2-3h4l2 3h4v11H4z"/>
                 <circle cx="12" cy="13.5" r="3"/>
               </svg>
             </span>
           </button>
-          <button class="shutter" id="camera-scan" type="button" disabled hidden aria-label="Scan chocolate bar">
+
+          <button id="camera-scan"
+                  class="shutter"
+                  type="button"
+                  aria-label="Scan chocolate bar"
+                  disabled
+                  hidden>
             <span class="shutter-inner"></span>
           </button>
         </div>
 
-        <div class="camera-control-spacer" aria-hidden="true"></div>
+        <div class="camera-control-spacer"
+             aria-hidden="true"></div>
       </div>
-      <p class="status" id="bar-status" role="status" aria-live="polite">Model loading.</p>
+
+      <p class="status"
+         id="bar-status"
+         role="status"
+         aria-live="polite">
+        Loading scanner.
+      </p>
     </section>
 
-    <section class="panel" id="label-panel" aria-labelledby="label-title" hidden>
+    <!-- INGREDIENT SCANNER -->
+    <section class="panel"
+             id="label-panel"
+             aria-labelledby="label-title"
+             hidden>
+
       <div class="panel-head">
         <h2 id="label-title">Read the label.</h2>
-        <svg class="panel-bean" viewBox="0 0 42 54" fill="none" aria-hidden="true">
-          <path d="M22 3C10 12 4 25 6 36c1 6 6 12 13 15 9-7 17-17 18-29 1-8-4-15-15-19Z" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round"/>
-          <path d="M30 7C24 19 14 29 13 44M33 16C29 29 24 39 19 51" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"/>
+
+        <svg class="panel-bean"
+             viewBox="0 0 42 54"
+             width="26"
+             height="34"
+             xmlns="http://www.w3.org/2000/svg"
+             fill="none"
+             aria-hidden="true">
+          <path
+            d="M22 3C10 12 4 25 6 36c1 6 6 12 13 15 9-7 17-17 18-29 1-8-4-15-15-19Z"
+            stroke="currentColor"
+            stroke-width="3.6"/>
+          <path
+            d="M30 7C24 19 14 29 13 44M33 16C29 29 24 39 19 51"
+            stroke="currentColor"
+            stroke-width="3.3"
+            stroke-linecap="round"/>
         </svg>
       </div>
 
-      <div class="camera-frame label-camera-frame" id="label-camera-frame" hidden>
-        <video id="label-video" autoplay playsinline muted></video>
-        <button class="camera-close" id="label-camera-stop" type="button" hidden aria-label="Close camera">&times;</button>
+      <div class="camera-frame"
+           id="label-idle-frame">
+        <p class="camera-placeholder">
+          Ready for your ingredient list
+        </p>
       </div>
 
-      <div class="camera-frame label-idle-frame" id="label-idle-frame">
-        Ready for your ingredient list
+      <div class="camera-frame"
+           id="label-camera-frame"
+           hidden>
+        <video id="label-video"
+               autoplay
+               playsinline
+               muted></video>
+
+        <button id="label-camera-stop"
+                class="camera-close"
+                type="button"
+                aria-label="Close camera"
+                hidden>
+          &times;
+        </button>
       </div>
 
       <div class="camera-controls">
-        <label class="gallery-control" aria-label="Choose an ingredients photo" title="Choose from gallery">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+
+        <label class="gallery-control"
+               aria-label="Choose ingredient photo">
+          <svg viewBox="0 0 24 24"
+               width="24"
+               height="24"
+               xmlns="http://www.w3.org/2000/svg"
+               fill="none"
+               stroke="currentColor"
+               stroke-width="1.8"
+               stroke-linecap="round"
+               stroke-linejoin="round"
+               aria-hidden="true">
             <rect x="3" y="4" width="18" height="16" rx="3"/>
             <circle cx="8.5" cy="9" r="1.5"/>
             <path d="m4 17 5-5 4 3 3-4 5 6"/>
           </svg>
-          <input id="label-upload" type="file" accept="image/*" aria-label="Upload an ingredients photo">
+
+          <input id="label-upload"
+                 type="file"
+                 accept="image/*"
+                 aria-label="Choose ingredient photo">
         </label>
 
         <div class="shutter-slot">
-          <button class="shutter" id="label-camera-start" type="button" aria-label="Open camera">
+          <button id="label-camera-start"
+                  class="shutter"
+                  type="button"
+                  aria-label="Open ingredients camera">
             <span class="shutter-inner">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+              <svg viewBox="0 0 24 24"
+                   width="26"
+                   height="26"
+                   fill="none"
+                   stroke="currentColor"
+                   stroke-width="2"
+                   aria-hidden="true">
                 <path d="M4 8h4l2-3h4l2 3h4v11H4z"/>
                 <circle cx="12" cy="13.5" r="3"/>
               </svg>
             </span>
           </button>
-          <button class="shutter" id="label-camera-capture" type="button" hidden aria-label="Photograph ingredients">
+
+          <button id="label-camera-capture"
+                  class="shutter"
+                  type="button"
+                  aria-label="Take ingredients photo"
+                  hidden>
             <span class="shutter-inner"></span>
           </button>
         </div>
-        <div class="camera-control-spacer" aria-hidden="true"></div>
+
+        <div class="camera-control-spacer"
+             aria-hidden="true"></div>
       </div>
 
-      <div class="label-preview" id="label-preview-wrap" hidden>
-        <img id="label-preview" alt="Selected ingredient label photo">
-        <p id="label-photo-name" class="photo-filename"></p>
+      <div class="label-preview"
+           id="label-preview-wrap"
+           hidden>
+        <img id="label-preview"
+             alt="Photo of scanned ingredients">
+        <p id="label-photo-name"
+           class="photo-filename"></p>
       </div>
 
-      <div class="ocr-progress" id="ocr-progress" hidden>
-        <div class="ocr-progress-track"><div id="ocr-progress-fill"></div></div>
-        <p id="ocr-progress-text" aria-live="polite"></p>
+      <div class="ocr-progress"
+           id="ocr-progress"
+           hidden>
+        <div class="ocr-progress-track">
+          <div id="ocr-progress-fill"></div>
+        </div>
+        <p id="ocr-progress-text"
+           aria-live="polite"></p>
       </div>
 
-      <p class="status" id="label-status" role="status" aria-live="polite">Ready.</p>
+      <p class="status"
+         id="label-status"
+         role="status"
+         aria-live="polite">
+        Ready.
+      </p>
+
+      <details id="ocr-details" hidden>
+        <summary>Recognised ingredients</summary>
+        <pre id="ocr-output"></pre>
+      </details>
     </section>
 
-    <section id="result" class="result" hidden aria-live="polite">
+    <section id="result"
+             class="result"
+             hidden
+             aria-live="polite">
       <h2 id="result-heading"></h2>
+      <p id="result-detail" hidden></p>
     </section>
 
     <footer>
-      <p>Experimental student prototype. Always check the full original label; scans cannot confirm allergy safety.</p>
+      <p>
+        Experimental student prototype.
+        Always check the original ingredients label.
+        Scan results cannot confirm allergy safety.
+      </p>
     </footer>
+
   </main>
 </body>
 </html>
