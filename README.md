@@ -23,43 +23,45 @@ interface doesn't depend on Google's hosting staying up.
 - Model files location: `/model` (Teachable Machine) 
 
 ## 4. Known Limitations
-
+<!--
 Image Recognition
-
 The image recognition model has limited reliability when distinguishing chocolate bars containing cow's milk from those without it. Chocolate packaging is primarily designed around branding and marketing, meaning there are no consistent visual characteristics that indicate whether a product contains milk.
-
 Additionally, the training dataset was imbalanced, with significantly more images in the Not Tinne Proof class than in the Tinne Proof class. This may have introduced a bias towards the larger class, making milk-free chocolate bars more difficult to recognise.
-
 OCR-Based Ingredient Recognition
-
 To address these limitations, an OCR-based ingredient scanner was added. Instead of relying on packaging appearance, this feature reads the ingredient list and checks for cow's milk-derived ingredients. Initial testing has shown promising results.
-
 However, some limitations remain:
 Language support: The scanner currently supports Dutch, French and English. Ingredients written in other languages may not be recognised correctly.
 Print and image quality: Small, blurry, poorly printed or low-contrast ingredient lists can reduce text recognition accuracy.
 Recognition errors: OCR may occasionally misread or overlook ingredients, potentially leading to incorrect classifications.
-
 Although OCR provides a more direct approach than packaging recognition, the application remains a prototype and cannot guarantee that a chocolate bar is free from cow's milk allergens.
 -
 -
 
 ## 5. Screenshot / GIF
 <!-- Add an image or GIF of the app running and reference it here. -->
+<img width="738" height="1600" alt="WhatsApp Image 2026-12-13 at 15 08 30 (1)" src="https://github.com/user-attachments/assets/eccd6893-bf2e-4544-97be-7174b3559f56" />
+<img width="738" height="1600" alt="WhatsApp Image 2026-12-13 at 15 08 30" src="https://github.com/user-attachments/assets/e2ae6c4f-4d9d-45c6-844f-ca455243492b" />
+
 
 ![demo](./demo.gif)
 
 ## 6. Live Demo (GitHub Pages)
 
-**Live link:** https://<username>.github.io/<repo-name>/
+**Live link:** [https://<username>.github.io/<repo-name>/](https://tinneverhelst321.github.io/chocolat-bar-check-00/)
 
 ## 7. Feedback & Iteration
 <!--
-This is the core of the exercise: the interface exists so you can put your
-model in front of someone and see if it actually works for them.
-- Who did you show the working interface to, and what were you trying to find out (your hypothesis)?
-- What did they do / say that surprised you?
-- What did you change in the model, the interface, or your framing of the challenge as a result?
-- Link or reference the commits where that change happened.
+**Who I tested with:**  
+I mainly tested the prototype with my stepdad, who goes grocery shopping every week, and later with other family members. They tested the scanner during their regular supermarket visits. The Sinterklaas period was particularly convenient, as stores had a large variety of chocolate products available.
+
+**What I was checking (hypothesis):**  
+I wanted to see whether expanding the image recognition dataset would improve accuracy, whether the OCR scanner could correctly identify milk-related ingredients, and whether the interface was intuitive enough to use while shopping.
+
+**What I learned:**  
+The initial image recognition dataset was too limited. Even after collecting additional packaging images from three more supermarkets, the model mainly recognised products it had already been trained on rather than actually determining whether they were Tinne Proof. The first OCR version also produced too many uncertain or incorrect results because the ingredient detection rules were incomplete. For example, statements such as "may contain traces of milk" were not always interpreted correctly. Finally, the interface contained too much technical information, making the scanning process unnecessarily complicated.
+
+**What I changed as a result:**  
+I expanded the image recognition dataset with photos from additional supermarkets, although its fundamental limitations remained. For the OCR scanner, I extended the ingredient dictionary and improved the interpretation of precautionary statements. I also simplified the interface, introduced a more intuitive mobile camera interaction and removed unnecessary technical feedback. The final version focuses on displaying a clear Tinne Proof or Not Tinne Proof result, with a retry option when recognition is uncertain.
 -->
 
 **Who I tested with:**
@@ -84,9 +86,9 @@ the class find your project.
 ├── style.css
 ├── script.js
 ├── images/              # one subfolder per class — see note below
-│   ├── part-7/
-│   ├── part-2/
-│   └── ...
+│   ├── tinne proof
+│   ├── not tinne proof
+│   └── not recognized 
 ├── demo.gif             # screenshot or short screen recording
 └── README.md
 ```
