@@ -23,7 +23,6 @@ interface doesn't depend on Google's hosting staying up.
 - Model files location: `/model` (Teachable Machine) 
 
 ## 4. Known Limitations
-<!-- Be honest — this is graded as documentation quality, not as a penalty. E.g. lighting sensitivity, class confusion, latency, mobile camera issues, etc. -->
 
 Image Recognition
 
