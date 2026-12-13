@@ -34,16 +34,12 @@ Language support: The scanner currently supports Dutch, French and English. Ingr
 Print and image quality: Small, blurry, poorly printed or low-contrast ingredient lists can reduce text recognition accuracy.
 Recognition errors: OCR may occasionally misread or overlook ingredients, potentially leading to incorrect classifications.
 Although OCR provides a more direct approach than packaging recognition, the application remains a prototype and cannot guarantee that a chocolate bar is free from cow's milk allergens.
--
--
+-->
 
 ## 5. Screenshot / GIF
 <!-- Add an image or GIF of the app running and reference it here. -->
 <img width="738" height="1600" alt="WhatsApp Image 2026-12-13 at 15 08 30 (1)" src="https://github.com/user-attachments/assets/eccd6893-bf2e-4544-97be-7174b3559f56" />
 <img width="738" height="1600" alt="WhatsApp Image 2026-12-13 at 15 08 30" src="https://github.com/user-attachments/assets/e2ae6c4f-4d9d-45c6-844f-ca455243492b" />
-
-
-![demo](./demo.gif)
 
 ## 6. Live Demo (GitHub Pages)
 
