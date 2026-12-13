@@ -1,10 +1,10 @@
+
 <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#370b2a">
-  <meta name="description" content="An experimental chocolate-packaging and ingredient-label scanner.">
   <title>Choco Check</title>
   <link rel="stylesheet" href="./style.css">
   <script defer src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
@@ -14,30 +14,136 @@
 </head>
 <body>
   <main class="shell">
-    <header class="topbar"><span class="brand-mark" aria-hidden="true">✳</span><span class="brand">CHOCO CHECK</span><span class="edition">BETA / 01</span></header>
-    <section class="intro"><p class="eyebrow">A LITTLE SCANNER FOR BIG CHOCOLATE DECISIONS</p><h1>Is this bar<br><em>Tinne Proof?</em></h1><p class="lede">Two ways to check a chocolate bar. Choose your scan.</p></section>
-    <div class="mode-switch" role="group" aria-label="Choose scan method"><button type="button" class="mode active" id="mode-bar" aria-pressed="true">01 / THE BAR</button><button type="button" class="mode" id="mode-label" aria-pressed="false">02 / INGREDIENTS</button></div>
-    <section class="panel" id="bar-panel" aria-labelledby="bar-title"><div class="panel-head"><div><p class="eyebrow">IMAGE RECOGNITION</p><h2 id="bar-title">Show me the bar.</h2></div><span class="spark" aria-hidden="true">✳</span></div><p class="hint">Recognises the packaging classes in your trained Teachable Machine model — not unknown recipes.</p><div class="camera-frame"><video id="bar-video" autoplay playsinline muted></video><div class="camera-overlay" aria-hidden="true"><span></span><span></span><span></span><span></span></div><p id="camera-placeholder" class="camera-placeholder">Your camera preview will appear here</p></div><div class="actions"><button class="primary" id="camera-start" type="button">START CAMERA</button><button class="secondary" id="camera-scan" type="button" disabled>SCAN BAR</button><button class="secondary" id="camera-stop" type="button" hidden>STOP CAMERA</button></div><div class="separator"><span>OR</span></div><label class="upload"><span>UPLOAD A PHOTO OF THE WRAPPER</span><input id="bar-upload" type="file" accept="image/*" capture="environment"></label><p class="status" id="bar-status" role="status" aria-live="polite">Model not loaded yet.</p></section>
-    <section class="panel" id="label-panel" aria-labelledby="label-title" hidden><div class="panel-head"><div><p class="eyebrow">OPTICAL CHARACTER RECOGNITION</p><h2 id="label-title">Read the label.</h2></div><span class="spark" aria-hidden="true">✳</span></div><p class="hint">Take a clear picture of the complete ingredients and allergen information. Dutch, French and English are supported.</p><div class="camera-frame label-camera-frame" id="label-camera-frame" hidden>
+
+    <header class="topbar">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 42 54" fill="none">
+          <path d="M22 3C10 12 4 25 6 36c1 6 6 12 13 15 9-7 17-17 18-29 1-8-4-15-15-19Z" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round"/>
+          <path d="M30 7C24 19 14 29 13 44M33 16C29 29 24 39 19 51" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <span class="brand">CHOCO CHECK</span>
+    </header>
+
+    <section class="intro">
+      <p class="eyebrow">A LITTLE SCANNER FOR BIG CHOCOLATE DECISIONS</p>
+      <h1>Is this bar<br><em>Tinne Proof?</em></h1>
+      <p class="lede">Two ways to check a chocolate bar. Choose your scan.</p>
+    </section>
+
+    <div class="mode-switch" role="group" aria-label="Choose scan method">
+      <button type="button" class="mode active" id="mode-bar" aria-pressed="true">01 / THE WRAPPER</button>
+      <button type="button" class="mode" id="mode-label" aria-pressed="false">02 / INGREDIENTS</button>
+    </div>
+
+    <section class="panel" id="bar-panel" aria-labelledby="bar-title">
+      <div class="panel-head">
+        <h2 id="bar-title">Show me the bar.</h2>
+        <svg class="panel-bean" viewBox="0 0 42 54" fill="none" aria-hidden="true">
+          <path d="M22 3C10 12 4 25 6 36c1 6 6 12 13 15 9-7 17-17 18-29 1-8-4-15-15-19Z" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round"/>
+          <path d="M30 7C24 19 14 29 13 44M33 16C29 29 24 39 19 51" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <div class="camera-frame" id="bar-camera-frame">
+        <video id="bar-video" autoplay playsinline muted></video>
+        <p id="camera-placeholder" class="camera-placeholder">Ready for your chocolate bar</p>
+        <button class="camera-close" id="camera-stop" type="button" hidden aria-label="Close camera">&times;</button>
+      </div>
+
+      <div class="camera-controls">
+        <label class="gallery-control" aria-label="Choose a wrapper photo" title="Choose from gallery">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="3"/>
+            <circle cx="8.5" cy="9" r="1.5"/>
+            <path d="m4 17 5-5 4 3 3-4 5 6"/>
+          </svg>
+          <input id="bar-upload" type="file" accept="image/*" aria-label="Upload a wrapper photo">
+        </label>
+
+        <div class="shutter-slot">
+          <button class="shutter" id="camera-start" type="button" aria-label="Open camera">
+            <span class="shutter-inner">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 8h4l2-3h4l2 3h4v11H4z"/>
+                <circle cx="12" cy="13.5" r="3"/>
+              </svg>
+            </span>
+          </button>
+          <button class="shutter" id="camera-scan" type="button" disabled hidden aria-label="Scan chocolate bar">
+            <span class="shutter-inner"></span>
+          </button>
+        </div>
+
+        <div class="camera-control-spacer" aria-hidden="true"></div>
+      </div>
+      <p class="status" id="bar-status" role="status" aria-live="polite">Model loading.</p>
+    </section>
+
+    <section class="panel" id="label-panel" aria-labelledby="label-title" hidden>
+      <div class="panel-head">
+        <h2 id="label-title">Read the label.</h2>
+        <svg class="panel-bean" viewBox="0 0 42 54" fill="none" aria-hidden="true">
+          <path d="M22 3C10 12 4 25 6 36c1 6 6 12 13 15 9-7 17-17 18-29 1-8-4-15-15-19Z" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round"/>
+          <path d="M30 7C24 19 14 29 13 44M33 16C29 29 24 39 19 51" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <div class="camera-frame label-camera-frame" id="label-camera-frame" hidden>
         <video id="label-video" autoplay playsinline muted></video>
-        <div class="camera-overlay" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+        <button class="camera-close" id="label-camera-stop" type="button" hidden aria-label="Close camera">&times;</button>
       </div>
-      <div class="actions">
-        <button class="primary" id="label-camera-start" type="button">OPEN CAMERA</button>
-        <button class="primary" id="label-camera-capture" type="button" hidden>TAKE PHOTO</button>
-        <button class="secondary" id="label-camera-stop" type="button" hidden>CLOSE CAMERA</button>
+
+      <div class="camera-frame label-idle-frame" id="label-idle-frame">
+        Ready for your ingredient list
       </div>
-      <div class="separator"><span>OR</span></div>
-      <label class="upload upload-large"><span>UPLOAD A LABEL PHOTO</span><input id="label-upload" type="file" accept="image/*"></label>
+
+      <div class="camera-controls">
+        <label class="gallery-control" aria-label="Choose an ingredients photo" title="Choose from gallery">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="16" rx="3"/>
+            <circle cx="8.5" cy="9" r="1.5"/>
+            <path d="m4 17 5-5 4 3 3-4 5 6"/>
+          </svg>
+          <input id="label-upload" type="file" accept="image/*" aria-label="Upload an ingredients photo">
+        </label>
+
+        <div class="shutter-slot">
+          <button class="shutter" id="label-camera-start" type="button" aria-label="Open camera">
+            <span class="shutter-inner">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 8h4l2-3h4l2 3h4v11H4z"/>
+                <circle cx="12" cy="13.5" r="3"/>
+              </svg>
+            </span>
+          </button>
+          <button class="shutter" id="label-camera-capture" type="button" hidden aria-label="Photograph ingredients">
+            <span class="shutter-inner"></span>
+          </button>
+        </div>
+        <div class="camera-control-spacer" aria-hidden="true"></div>
+      </div>
+
       <div class="label-preview" id="label-preview-wrap" hidden>
-        <p class="eyebrow">PHOTO RECEIVED — CHECK YOUR IMAGE</p>
-        <img id="label-preview" alt="Photo selected for ingredient scan">
+        <img id="label-preview" alt="Selected ingredient label photo">
         <p id="label-photo-name" class="photo-filename"></p>
       </div>
-      <div class="ocr-progress" id="ocr-progress" hidden><div class="ocr-progress-track"><div id="ocr-progress-fill"></div></div><p id="ocr-progress-text" aria-live="polite">Preparing scanner…</p></div>
-      <p class="status" id="label-status" role="status" aria-live="polite">Ready. Open the camera or upload a label photo.</p><details class="raw-text" id="ocr-details" hidden><summary>View text detected on label</summary><pre id="ocr-output"></pre></details></section>
-    <section id="result" class="result" hidden aria-live="polite"><p class="eyebrow">YOUR SCAN RESULT</p><h2 id="result-heading"></h2><p id="result-detail"></p></section>
-    <footer><p>Experimental student prototype. A prediction or missed ingredient is never proof of allergy safety. Always check the full original label.</p></footer>
+
+      <div class="ocr-progress" id="ocr-progress" hidden>
+        <div class="ocr-progress-track"><div id="ocr-progress-fill"></div></div>
+        <p id="ocr-progress-text" aria-live="polite"></p>
+      </div>
+
+      <p class="status" id="label-status" role="status" aria-live="polite">Ready.</p>
+    </section>
+
+    <section id="result" class="result" hidden aria-live="polite">
+      <h2 id="result-heading"></h2>
+    </section>
+
+    <footer>
+      <p>Experimental student prototype. Always check the full original label; scans cannot confirm allergy safety.</p>
+    </footer>
   </main>
 </body>
 </html>
