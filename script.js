@@ -1,7 +1,7 @@
 
 "use strict";
 
-// SETTINGS
+// CONFIGURATION
 const MODEL_BASE = "./model/";
 const MIN_MODEL_CONFIDENCE = 0.90;
 
@@ -10,11 +10,12 @@ const $ = id => document.getElementById(id);
 let chocolateModel = null;
 let stream = null;
 let labelStream = null;
-let ocrWorker = null;
 let labelScanning = false;
 let labelPreviewUrl = null;
+let ocrWorker = null;
+let barScanning = false;
 
-// TEXT PROCESSING
+// TEXT NORMALIZATION
 const normalize = value => String(value || "")
   .normalize("NFD")
   .replace(/[\u0300-\u036f]/g, "")
@@ -26,24 +27,27 @@ const normalize = value => String(value || "")
 
 function hasPhrase(text, phrase) {
   const p = normalize(phrase);
-  return p && (" " + text + " ").includes(" " + p + " ");
+  return Boolean(p && (" " + text + " ").includes(" " + p + " "));
 }
 
-// INGREDIENT DICTIONARY
+// MILK INGREDIENTS
 const DAIRY = [
   "melk", "koemelk", "volle melk", "magere melk",
-  "halfvolle melk", "melkpoeder", "melkbestanddelen",
-  "melk bestanddelen", "melkeiwit", "melkeiwitten",
-  "melkvet", "melksuiker", "wei", "weipoeder",
+  "halfvolle melk", "melkpoeder",
+  "volle melkpoeder", "magere melkpoeder",
+  "melkbestanddelen", "melk bestanddelen",
+  "melkeiwit", "melkeiwitten", "melkvet",
+  "melksuiker", "wei", "weipoeder",
   "weieiwit", "wei eiwit", "wei isolaat",
   "wei concentraat", "whey", "whey powder",
   "whey protein", "milk", "milk powder",
   "skimmed milk powder", "whole milk powder",
   "milk solids", "milk protein", "milk fat",
-  "caseine", "casein", "caseinate", "caseinaat",
-  "sodium caseinate", "calcium caseinate",
-  "natriumcaseinaat", "calciumcaseinaat",
-  "lactose", "lactalbumine", "lactoglobuline",
+  "caseine", "casein", "caseinate",
+  "caseinaat", "sodium caseinate",
+  "calcium caseinate", "natriumcaseinaat",
+  "calciumcaseinaat", "lactose",
+  "lactalbumine", "lactoglobuline",
   "lactose monohydrate",
   "boter", "roomboter", "botervet",
   "boterolie", "boterpoeder", "ghee",
@@ -54,11 +58,15 @@ const DAIRY = [
   "kaas", "kaaspoeder", "kwark",
   "plattekaas", "yoghurt", "yogurt",
   "yoghurtpoeder", "kefir",
-  "lait", "lait en poudre", "lait ecreme",
+  "whey permeate", "lait",
+  "lait en poudre", "lait ecreme",
   "proteines de lait", "matiere grasse laitiere",
   "lactoserum", "poudre de lactoserum",
   "beurre", "beurre concentre",
-  "creme", "fromage", "yaourt",
+  "creme", "fromage", "yaourt"
+];
+
+const DAIRY_EXTRA = [
   "melkchocolade", "chocolademelk",
   "melkchocoladepoeder", "karnemelk",
   "karnemelkpoeder", "gecondenseerde melk",
@@ -91,6 +99,9 @@ const DAIRY = [
   "creme de lait", "poudre de fromage"
 ];
 
+const DAIRY_ALL = [...new Set([...DAIRY, ...DAIRY_EXTRA])];
+
+// EXCEPTIONS AND WARNINGS
 const NON_DAIRY_EXCEPTIONS = [
   "cacaoboter", "cocoa butter",
   "beurre de cacao", "kokosmelk",
@@ -147,12 +158,12 @@ function eraseExactPhrase(text, phrase) {
     .trim();
 }
 
+// INGREDIENT CLASSIFICATION
 function classifyIngredients(raw, confidence) {
   const text = normalize(raw);
   const words = text.split(" ").filter(Boolean);
   let scan = text;
 
-  // Remove known non-dairy words and negations.
   for (const phrase of NON_DAIRY_EXCEPTIONS) {
     scan = eraseExactPhrase(scan, phrase);
   }
@@ -170,7 +181,9 @@ function classifyIngredients(raw, confidence) {
     " "
   );
 
-  const hits = DAIRY.filter(term => hasPhrase(scan, term));
+  const hits = DAIRY_ALL.filter(
+    term => hasPhrase(scan, term)
+  );
 
   if (hits.length) return "no";
 
@@ -191,7 +204,7 @@ function classifyIngredients(raw, confidence) {
   return "yes";
 }
 
-// RESULTS
+// RESULT DISPLAY
 function resetResult() {
   $("result").hidden = true;
 }
@@ -207,36 +220,43 @@ function showResult(title, negative = false) {
   });
 }
 
-// MODEL LABELS
+// MODEL LABEL CLASSIFICATION
 function mapClassName(label) {
   const n = normalize(label);
 
   if (
     n.includes("no bar detected") ||
-    n.includes("geen reep gedetecteerd")
-  ) return "absent";
+    n.includes("geen reep gedetecteerd") ||
+    n.includes("geen chocolade gedetecteerd")
+  ) {
+    return "absent";
+  }
 
   if (
     n.includes("not tinne proof") ||
-    n.includes("not proof") ||
     n.includes("niet tinne proof") ||
-    n.includes("non tinne proof")
-  ) return "no";
+    n.includes("non tinne proof") ||
+    n.includes("not proof")
+  ) {
+    return "no";
+  }
 
   if (
     n.includes("tinne proof") ||
-    n === "proof" ||
-    n.includes("tinneproof")
-  ) return "yes";
+    n.includes("tinneproof") ||
+    n === "proof"
+  ) {
+    return "yes";
+  }
 
   return null;
 }
 
-// LOAD TEACHABLE MACHINE MODEL
+// LOAD AI MODEL
 async function loadChocolateModel() {
   try {
     if (!window.tmImage) {
-      throw new Error("Image recognition library unavailable");
+      throw new Error("AI library unavailable");
     }
 
     chocolateModel = await tmImage.load(
@@ -251,29 +271,32 @@ async function loadChocolateModel() {
     );
 
     if (unknownLabels.length) {
-      throw new Error("Unknown model classes");
+      console.error("Unknown model labels:", unknownLabels);
+      throw new Error("Unrecognised model classes");
     }
 
-    $("bar-status").textContent = "Ready.";
+    $("bar-status").textContent = "Scanner ready.";
   } catch (error) {
-    console.error(error);
+    console.error("Model error:", error);
     chocolateModel = null;
-    $("bar-status").textContent = "Model unavailable.";
+    $("bar-status").textContent = "Scanner unavailable.";
   }
 }
 
-// SCAN CHOCOLATE WRAPPER
+// SCAN WRAPPER
 async function predictBar(source) {
+  if (barScanning) return;
+
+  barScanning = true;
   resetResult();
-
-  if (!chocolateModel) {
-    showResult("SCAN AGAIN");
-    return;
-  }
-
-  $("bar-status").textContent = "Scanning...";
+  $("bar-status").textContent = "Scanning.";
 
   try {
+    if (!chocolateModel) {
+      showResult("SCAN UNAVAILABLE");
+      return;
+    }
+
     const predictions = await chocolateModel.predict(
       source, false
     );
@@ -293,51 +316,75 @@ async function predictBar(source) {
     const uncertain =
       best.probability < MIN_MODEL_CONFIDENCE ||
       (second &&
-        best.probability - second.probability < 0.2);
+       best.probability - second.probability < 0.2);
 
     if (uncertain) {
       showResult("SCAN AGAIN");
       return;
     }
 
-    const result = mapClassName(best.className);
+    const mapped = mapClassName(best.className);
 
-    if (result === "yes") {
+    if (mapped === "yes") {
       showResult("TINNE PROOF");
-    } else if (result === "no") {
+    } else if (mapped === "no") {
       showResult("NOT TINNE PROOF", true);
-    } else if (result === "absent") {
+    } else if (mapped === "absent") {
       showResult("NO BAR DETECTED");
     } else {
       showResult("SCAN AGAIN");
     }
   } catch (error) {
-    console.error(error);
+    console.error("Scan error:", error);
     showResult("SCAN AGAIN");
   } finally {
+    barScanning = false;
     $("bar-status").textContent = "Ready.";
   }
 }
 
-// CAMERA FOR WRAPPER
+// CAMERA HELPER
+async function requestCamera() {
+  if (!navigator.mediaDevices?.getUserMedia) {
+    throw new Error("Camera API unavailable");
+  }
+
+  try {
+    return await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: { ideal: "environment" }
+      },
+      audio: false
+    });
+  } catch (error) {
+    if (
+      error.name === "NotAllowedError" ||
+      error.name === "SecurityError"
+    ) {
+      throw error;
+    }
+
+    return await navigator.mediaDevices.getUserMedia({
+      video: true,
+      audio: false
+    });
+  }
+}
+
+// START WRAPPER CAMERA
 async function startCamera() {
   resetResult();
-
-  if (!navigator.mediaDevices?.getUserMedia) {
-    $("bar-status").textContent = "Camera unavailable.";
-    return;
-  }
 
   try {
     await stopCamera();
 
-    stream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: "environment" } },
-      audio: false
-    });
+    stream = await requestCamera();
 
     const video = $("bar-video");
     video.srcObject = stream;
+    video.muted = true;
+    video.setAttribute("playsinline", "");
+
     await video.play();
 
     $("camera-placeholder").hidden = true;
@@ -348,18 +395,28 @@ async function startCamera() {
 
     $("bar-status").textContent = "Camera ready.";
   } catch (error) {
-    console.error(error);
-    $("bar-status").textContent = "Camera access failed.";
+    console.error("Camera error:", error);
+    await stopCamera();
+
+    if (error.name === "NotAllowedError") {
+      showResult("ALLOW CAMERA ACCESS");
+    } else {
+      showResult("CAMERA UNAVAILABLE");
+    }
   }
 }
 
+// STOP WRAPPER CAMERA
 async function stopCamera() {
   if (stream) {
     stream.getTracks().forEach(track => track.stop());
     stream = null;
   }
 
-  $("bar-video").srcObject = null;
+  const video = $("bar-video");
+  video.pause();
+  video.srcObject = null;
+
   $("camera-placeholder").hidden = false;
   $("camera-start").hidden = false;
   $("camera-scan").hidden = true;
@@ -367,27 +424,27 @@ async function stopCamera() {
   $("camera-stop").hidden = true;
 }
 
-// LOAD IMAGE
+// LOAD UPLOADED PHOTO
 function loadPhoto(file) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
-    const img = new Image();
+    const image = new Image();
 
-    img.onload = () => {
+    image.onload = () => {
       URL.revokeObjectURL(url);
-      resolve(img);
+      resolve(image);
     };
 
-    img.onerror = () => {
+    image.onerror = () => {
       URL.revokeObjectURL(url);
-      reject(new Error("Could not load photo"));
+      reject(new Error("Cannot load image"));
     };
 
-    img.src = url;
+    image.src = url;
   });
 }
 
-// WRAPPER PHOTO UPLOAD
+// SCAN UPLOADED WRAPPER
 async function scanBarUpload(file) {
   if (!file) return;
 
@@ -400,13 +457,13 @@ async function scanBarUpload(file) {
   }
 }
 
-// IMPROVE LABEL IMAGE
+// PREPARE INGREDIENT PHOTO
 async function improveLabelImage(file) {
-  const img = await loadPhoto(file);
+  const image = await loadPhoto(file);
   const canvas = document.createElement("canvas");
 
-  const width = img.naturalWidth || img.width;
-  const height = img.naturalHeight || img.height;
+  const width = image.naturalWidth || image.width;
+  const height = image.naturalHeight || image.height;
 
   const targetWidth = Math.min(
     2200,
@@ -422,9 +479,13 @@ async function improveLabelImage(file) {
     willReadFrequently: true
   });
 
-  if (!ctx) throw new Error("Image unavailable");
+  if (!ctx) {
+    throw new Error("Cannot prepare image");
+  }
 
-  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  ctx.drawImage(
+    image, 0, 0, canvas.width, canvas.height
+  );
 
   const frame = ctx.getImageData(
     0, 0, canvas.width, canvas.height
@@ -452,7 +513,7 @@ async function improveLabelImage(file) {
   return canvas;
 }
 
-// LABEL PREVIEW
+// SHOW INGREDIENT PHOTO
 function showLabelPhoto(file) {
   if (labelPreviewUrl) {
     URL.revokeObjectURL(labelPreviewUrl);
@@ -460,8 +521,25 @@ function showLabelPhoto(file) {
 
   labelPreviewUrl = URL.createObjectURL(file);
   $("label-preview").src = labelPreviewUrl;
+  $("label-photo-name").textContent = file.name || "";
   $("label-preview-wrap").hidden = false;
+
   resetResult();
+}
+
+// INGREDIENT SCAN PROGRESS
+function updateLabelProgress(message, fraction) {
+  $("ocr-progress").hidden = false;
+  $("ocr-progress-text").textContent = message;
+  $("label-status").textContent = message;
+
+  if (Number.isFinite(fraction)) {
+    const percent = Math.max(
+      0, Math.min(100, Math.round(fraction * 100))
+    );
+
+    $("ocr-progress-fill").style.width = percent + "%";
+  }
 }
 
 function setLabelBusy(busy) {
@@ -471,47 +549,52 @@ function setLabelBusy(busy) {
   $("label-camera-capture").disabled = busy;
 }
 
-// INGREDIENT CAMERA
+// START INGREDIENT CAMERA
 async function startLabelCamera() {
   resetResult();
-
-  if (!navigator.mediaDevices?.getUserMedia) {
-    $("label-status").textContent = "Camera unavailable.";
-    return;
-  }
 
   try {
     await stopLabelCamera();
 
-    labelStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: { ideal: "environment" } },
-      audio: false
-    });
+    labelStream = await requestCamera();
 
     const video = $("label-video");
     video.srcObject = labelStream;
+    video.muted = true;
+    video.setAttribute("playsinline", "");
+
     await video.play();
 
-    $("label-camera-frame").hidden = false;
     $("label-idle-frame").hidden = true;
+    $("label-camera-frame").hidden = false;
     $("label-camera-start").hidden = true;
     $("label-camera-capture").hidden = false;
     $("label-camera-stop").hidden = false;
 
     $("label-status").textContent = "Camera ready.";
   } catch (error) {
-    console.error(error);
-    $("label-status").textContent = "Camera access failed.";
+    console.error("Ingredient camera error:", error);
+    await stopLabelCamera();
+
+    if (error.name === "NotAllowedError") {
+      showResult("ALLOW CAMERA ACCESS");
+    } else {
+      showResult("CAMERA UNAVAILABLE");
+    }
   }
 }
 
+// STOP INGREDIENT CAMERA
 async function stopLabelCamera() {
   if (labelStream) {
     labelStream.getTracks().forEach(track => track.stop());
     labelStream = null;
   }
 
-  $("label-video").srcObject = null;
+  const video = $("label-video");
+  video.pause();
+  video.srcObject = null;
+
   $("label-camera-frame").hidden = true;
   $("label-idle-frame").hidden = false;
   $("label-camera-start").hidden = false;
@@ -523,9 +606,11 @@ async function stopLabelCamera() {
 async function captureLabelPhoto() {
   const video = $("label-video");
 
-  if (!labelStream || video.readyState < 2 || labelScanning) {
-    return;
-  }
+  if (
+    !labelStream ||
+    video.readyState < 2 ||
+    labelScanning
+  ) return;
 
   const canvas = document.createElement("canvas");
   canvas.width = video.videoWidth;
@@ -533,13 +618,19 @@ async function captureLabelPhoto() {
 
   if (!canvas.width || !canvas.height) return;
 
-  canvas.getContext("2d").drawImage(video, 0, 0);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
 
-  const blob = await new Promise(resolve =>
-    canvas.toBlob(resolve, "image/jpeg", 0.93)
-  );
+  ctx.drawImage(video, 0, 0);
 
-  if (!blob) return;
+  const blob = await new Promise(resolve => {
+    canvas.toBlob(resolve, "image/jpeg", 0.93);
+  });
+
+  if (!blob) {
+    showResult("SCAN AGAIN");
+    return;
+  }
 
   const file = new File(
     [blob],
@@ -558,73 +649,107 @@ async function scanLabel(file) {
 
   setLabelBusy(true);
   resetResult();
-  $("label-status").textContent = "Scanning...";
+  updateLabelProgress("Scanning...", 0.05);
 
   try {
     if (!window.Tesseract) {
-      throw new Error("OCR unavailable");
+      throw new Error("OCR library unavailable");
     }
 
     const image = await improveLabelImage(file);
+    updateLabelProgress("Scanning...", 0.2);
 
     if (!ocrWorker) {
       ocrWorker = await Tesseract.createWorker(
         ["nld", "fra", "eng"],
-        1
+        1,
+        {
+          logger: event => {
+            if (event.status === "recognizing text") {
+              updateLabelProgress(
+                "Scanning...",
+                0.35 + (event.progress || 0) * 0.55
+              );
+            }
+          }
+        }
       );
     }
 
     const { data } = await ocrWorker.recognize(image);
 
-    const result = classifyIngredients(
+    updateLabelProgress("Scanning...", 0.96);
+
+    const outcome = classifyIngredients(
       data.text || "",
       data.confidence
     );
 
-    if (result === "yes") {
+    if (outcome === "yes") {
       showResult("TINNE PROOF");
-    } else if (result === "no") {
+    } else if (outcome === "no") {
       showResult("NOT TINNE PROOF", true);
     } else {
       showResult("SCAN AGAIN");
     }
+
+    updateLabelProgress("", 1);
+    $("ocr-progress").hidden = true;
+
   } catch (error) {
-    console.error(error);
+    console.error("OCR error:", error);
+    $("ocr-progress").hidden = true;
     showResult("SCAN AGAIN");
+
   } finally {
     setLabelBusy(false);
     $("label-status").textContent = "Ready.";
   }
 }
 
-// SWITCH BETWEEN SCAN MODES
+// CHANGE SCANNER MODE
 function chooseMode(mode) {
   resetResult();
 
-  const bar = mode === "bar";
+  const isBar = mode === "bar";
 
-  $("bar-panel").hidden = !bar;
-  $("label-panel").hidden = bar;
+  $("bar-panel").hidden = !isBar;
+  $("label-panel").hidden = isBar;
 
-  $("mode-bar").classList.toggle("active", bar);
-  $("mode-label").classList.toggle("active", !bar);
+  $("mode-bar").classList.toggle("active", isBar);
+  $("mode-label").classList.toggle("active", !isBar);
 
-  $("mode-bar").setAttribute("aria-pressed", String(bar));
-  $("mode-label").setAttribute("aria-pressed", String(!bar));
+  $("mode-bar").setAttribute(
+    "aria-pressed", String(isBar)
+  );
 
-  if (bar) {
+  $("mode-label").setAttribute(
+    "aria-pressed", String(!isBar)
+  );
+
+  if (isBar) {
     stopLabelCamera();
   } else {
     stopCamera();
   }
 }
 
-// BUTTON EVENTS
-$("mode-bar").addEventListener("click", () => chooseMode("bar"));
-$("mode-label").addEventListener("click", () => chooseMode("label"));
+// EVENT LISTENERS
+$("mode-bar").addEventListener("click", () => {
+  chooseMode("bar");
+});
 
-$("camera-start").addEventListener("click", startCamera);
-$("camera-stop").addEventListener("click", stopCamera);
+$("mode-label").addEventListener("click", () => {
+  chooseMode("label");
+});
+
+$("camera-start").addEventListener(
+  "click", startCamera
+);
+
+$("camera-stop").addEventListener(
+  "click", stopCamera
+);
 
 $("camera-scan").addEventListener("click", () => {
   const video = $("bar-video");
@@ -634,28 +759,41 @@ $("camera-scan").addEventListener("click", () => {
   }
 });
 
-$("bar-upload").addEventListener("change", async event => {
-  const file = event.target.files?.[0];
-  if (file) await scanBarUpload(file);
-  event.target.value = "";
-});
+$("bar-upload").addEventListener(
+  "change", async event => {
+    const file = event.target.files?.[0];
 
-$("label-upload").addEventListener("change", async event => {
-  const file = event.target.files?.[0];
-
-  if (file) {
-    showLabelPhoto(file);
-    await scanLabel(file);
+    if (file) await scanBarUpload(file);
+    event.target.value = "";
   }
+);
 
-  event.target.value = "";
-});
+$("label-upload").addEventListener(
+  "change", async event => {
+    const file = event.target.files?.[0];
 
-$("label-camera-start").addEventListener("click", startLabelCamera);
-$("label-camera-capture").addEventListener("click", captureLabelPhoto);
-$("label-camera-stop").addEventListener("click", stopLabelCamera);
+    if (file) {
+      showLabelPhoto(file);
+      await scanLabel(file);
+    }
 
-// CLEAN UP CAMERA RESOURCES
+    event.target.value = "";
+  }
+);
+
+$("label-camera-start").addEventListener(
+  "click", startLabelCamera
+);
+
+$("label-camera-capture").addEventListener(
+  "click", captureLabelPhoto
+);
+
+$("label-camera-stop").addEventListener(
+  "click", stopLabelCamera
+);
+
+// CLEANUP
 window.addEventListener("pagehide", () => {
   if (stream) {
     stream.getTracks().forEach(track => track.stop());
