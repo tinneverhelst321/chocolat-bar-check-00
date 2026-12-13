@@ -12,7 +12,7 @@ This project aims to help people identify chocolate bars that contain cow's milk
 - [ ]Tesseract.js (voor OCR)
 
 ## 3. Model Files / API Details
-<!--
+
 Teachable Machine: export via "Export Model > Download my model" (TensorFlow.js
 tab) and commit the three files (model.json, weights.bin, metadata.json) into
 a /model folder in this repo — see the worksheet for exact steps. Point
@@ -23,7 +23,7 @@ interface doesn't depend on Google's hosting staying up.
 - Model files location: `/model` (Teachable Machine) 
 
 ## 4. Known Limitations
-<!--
+
 Image Recognition
 The image recognition model has limited reliability when distinguishing chocolate bars containing cow's milk from those without it. Chocolate packaging is primarily designed around branding and marketing, meaning there are no consistent visual characteristics that indicate whether a product contains milk.
 Additionally, the training dataset was imbalanced, with significantly more images in the Not Tinne Proof class than in the Tinne Proof class. This may have introduced a bias towards the larger class, making milk-free chocolate bars more difficult to recognise.
@@ -34,7 +34,7 @@ Language support: The scanner currently supports Dutch, French and English. Ingr
 Print and image quality: Small, blurry, poorly printed or low-contrast ingredient lists can reduce text recognition accuracy.
 Recognition errors: OCR may occasionally misread or overlook ingredients, potentially leading to incorrect classifications.
 Although OCR provides a more direct approach than packaging recognition, the application remains a prototype and cannot guarantee that a chocolate bar is free from cow's milk allergens.
--->
+
 
 ## 5. Screenshot / GIF
 <!-- Add an image or GIF of the app running and reference it here. -->
@@ -46,7 +46,7 @@ Although OCR provides a more direct approach than packaging recognition, the app
 **Live link:** [https://<username>.github.io/<repo-name>/](https://tinneverhelst321.github.io/chocolat-bar-check-00/)
 
 ## 7. Feedback & Iteration
-<!--
+
 **Who I tested with:**  
 I mainly tested the prototype with my stepdad, who goes grocery shopping every week, and later with other family members. They tested the scanner during their regular supermarket visits. The Sinterklaas period was particularly convenient, as stores had a large variety of chocolate products available.
 
@@ -58,7 +58,7 @@ The initial image recognition dataset was too limited. Even after collecting add
 
 **What I changed as a result:**  
 I expanded the image recognition dataset with photos from additional supermarkets, although its fundamental limitations remained. For the OCR scanner, I extended the ingredient dictionary and improved the interpretation of precautionary statements. I also simplified the interface, introduced a more intuitive mobile camera interaction and removed unnecessary technical feedback. The final version focuses on displaying a clear Tinne Proof or Not Tinne Proof result, with a retry option when recognition is uncertain.
--->
+
 
 **Who I tested with:**
 **What I was checking (hypothesis):**
